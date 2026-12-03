@@ -1,0 +1,11 @@
+Name;DataType;Address;Comment
+Clock_Byte;Byte;%MB0;Clock memory byte
+Clock_10Hz;Bool;%M0.0;Clock memory: 10 Hz
+Clock_5Hz;Bool;%M0.1;Clock memory: 5 Hz
+Clock_2.5Hz;Bool;%M0.2;Clock memory: 2.5 Hz
+Clock_2Hz;Bool;%M0.3;Clock memory: 2 Hz
+Clock_1.25Hz;Bool;%M0.4;Clock memory: 1.25 Hz
+Clock_1Hz;Bool;%M0.5;Clock memory: 1 Hz
+Clock_0.625Hz;Bool;%M0.6;Clock memory: 0.625 Hz
+Clock_0.5Hz;Bool;%M0.7;Clock memory: 0.5 Hz
+Tag_1;Bool;%M11.0;Not in the spec: 1 = emergency stop pressed (Main network 3)

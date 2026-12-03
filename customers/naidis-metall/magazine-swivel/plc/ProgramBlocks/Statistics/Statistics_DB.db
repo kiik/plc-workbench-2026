@@ -1,0 +1,18 @@
+DATA_BLOCK "Statistics_DB"
+TITLE = Counters of the spec's section 5, passed to "CapsFeeder" by "Main"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR RETAIN
+      CyclesTotal : Int;            // Transports from pickup to dropdown (S5 -> S6)
+      CyclesInManual : Int;         // The same, with PNL_ManualMode
+      CyclesInAuto : Int;           // The same, without PNL_ManualMode
+      CyclesDetailsFed : Int;       // Parts pushed out by the magazine (S2 -> S3)
+      CyclesSuccTransported : Int;  // Parts released at dropdown (S7 -> S8); not counted
+      CyclesDetailsLost : Int;      // Parts lost in S5 or S6
+      AmountOfESTOP : Int;          // Emergency stop presses
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK

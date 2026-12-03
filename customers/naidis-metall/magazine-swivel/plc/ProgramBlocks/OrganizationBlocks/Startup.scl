@@ -1,0 +1,45 @@
+// Finished after the final TIA Portal V16 project (2026-12-01): that block
+// switches off only station 1's outputs. This one also switches off
+// station 2's. Not yet downloaded to the PLC; ../../README.md says so.
+ORGANIZATION_BLOCK "Startup"
+TITLE = Complete Restart
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.5
+   VAR_INPUT
+      LostRetentive : Bool;
+      LostRTC : Bool;
+   END_VAR
+
+BEGIN
+(* Every output off: lamps dark, coils de-energised. With its coil off the
+   magazine cylinder extends, the gripper holds no vacuum and the swivel
+   stops where it is (spec section 3). *)
+
+(* Station 1 *)
+"PNL_StartLamp" := FALSE;
+"PNL_ResetLamp" := FALSE;
+"PNL_LampQ1" := FALSE;
+"PNL_LampQ2" := FALSE;
+"PNL_NoPartLed1" := FALSE;
+"PNL_NoPartLed2" := FALSE;
+
+"MAG_CylRetract" := FALSE;
+"GRP_Grip" := FALSE;
+"GRP_Release" := FALSE;
+"SWV_ToPickup" := FALSE;
+"SWV_ToDropdown" := FALSE;
+
+(* Station 2 *)
+"PNL_StartLamp(1)" := FALSE;
+"PNL_ResetLamp(1)" := FALSE;
+"PNL_LampQ1(1)" := FALSE;
+"PNL_LampQ2(1)" := FALSE;
+"PNL_NoPartLed1(1)" := FALSE;
+"PNL_NoPartLed2(1)" := FALSE;
+
+"MAG_CylRetract(1)" := FALSE;
+"GRP_Grip(1)" := FALSE;
+"GRP_Release(1)" := FALSE;
+"SWV_ToPickup(1)" := FALSE;
+"SWV_ToDropdown(1)" := FALSE;
+END_ORGANIZATION_BLOCK

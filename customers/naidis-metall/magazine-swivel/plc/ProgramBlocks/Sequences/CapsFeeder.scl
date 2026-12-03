@@ -1,0 +1,456 @@
+// Extracted from the station's final TIA Portal V16 project
+// (2026-12-01): the interface and body are the PLC's, the body unedited.
+// It changes the spec's step table in commissioning; ../../README.md,
+// Differences from the spec, lists each change.
+FUNCTION_BLOCK "CapsFeeder"
+TITLE = Magazine and swivel station: step sequence
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.7
+   VAR_INPUT
+      PNL_StartButton : Bool;      // Start button: 1 = pressed
+      PNL_StopReleased : Bool;     // Stop button, NC: 1 = released
+      PNL_ManualMode : Bool;       // Key switch: 1 = manual, 0 = auto
+      PNL_ResetButton : Bool;      // Reset button: 1 = pressed
+      PNL_EStopOk : Bool;          // Emergency stop, NC: 1 = released
+      PNL_BatchSelected : Bool;    // Batch button: 1 = pressed, a run started now is a batch
+      MAG_CylExtended : Bool;      // Magazine cylinder: 1 = extended
+      MAG_CylRetracted : Bool;     // Magazine cylinder: 1 = retracted
+      MAG_MagazineEmpty : Bool;    // Magazine: 1 = no parts left
+      GRP_PartGripped : Bool;      // Gripper vacuum switch: 1 = part gripped
+      SWV_AtPickup : Bool;         // Swivel: 1 = at pickup
+      SWV_AtDropdown : Bool;       // Swivel: 1 = at dropdown
+      LNK_NextReady : Bool;        // Next station's permit: 1 = can take a part (not read: S50 does not wait)
+      Clock_1Hz : Bool;            // 1 Hz clock for the blinking lamps
+   END_VAR
+
+   VAR_OUTPUT
+      PNL_StartLamp : Bool;        // Start button lamp
+      PNL_ResetLamp : Bool;        // Reset button lamp
+      PNL_LampQ1 : Bool;           // Indicator lamp Q1
+      PNL_LampQ2 : Bool;           // Indicator lamp Q2
+      PNL_NoPartLed1 : Bool;       // No-part LED 1
+      PNL_NoPartLed2 : Bool;       // No-part LED 2
+      MAG_CylRetract : Bool;       // Magazine cylinder valve: 1 = retract
+      GRP_Grip : Bool;             // Gripper valve: 1 = vacuum on
+      GRP_Release : Bool;          // Gripper valve: 1 = vacuum off
+      SWV_ToPickup : Bool;         // Swivel valve: 1 = turn to pickup
+      SWV_ToDropdown : Bool;       // Swivel valve: 1 = turn to dropdown
+   END_VAR
+
+   VAR_IN_OUT
+      CyclesTotal : Int;           // The spec's counters (section 5), kept by the caller
+      CyclesInManual : Int;        // in a retentive DB; this block only adds to them
+      CyclesInAuto : Int;
+      CyclesDetailsFed : Int;
+      CyclesSuccTransported : Int; // Not counted: no step adds to it
+      CyclesDetailsLost : Int;
+      AmountOfESTOP : Int;
+   END_VAR
+
+   VAR
+      CurStep : Int;               // The step itself: S10_MagRetract = 10
+      LastStep : Int;              // The step at the start of this scan
+      Initialised : Bool;          // 0 after every start-up: the instance DB is non-retain
+      StopReq : Bool;              // Stop pressed: the run ends at S80
+      Paused : Bool;               // Stop pressed in S10..S70: the step holds until Start
+      Batch : Bool;                // This run is a batch of BatchSize cycles
+      BatchCount : Int;            // Cycles of this run that reached S80
+      StepTimer : TON_TIME;        // Time in the current step, not counting a pause
+      StartTrig : R_TRIG;
+      ResetTrig : R_TRIG;
+      EStopTrig : R_TRIG;          // Emergency stop pressed, for AmountOfESTOP
+      Mag : "CylSpringReturn";     // 1A1 magazine cylinder: Work = retracted, Rest = extended
+      Swivel : "CylClosedCentre";  // 3A1 swivel: A = pickup, B = dropdown
+      Grp : "VacuumGripper";       // 2A1 vacuum gripper
+   END_VAR
+
+   VAR_TEMP
+      FirstScan : Bool;
+      StepTime : Time;
+      StartP : Bool;               // Start pressed in this scan
+      ResetP : Bool;               // Reset pressed in this scan
+      Home : Bool;
+      Blink : Bool;                // 1 Hz
+      InCycle : Bool;              // CurStep is one of S10..S70, where Stop pauses
+      PartLost : Bool;             // S50 or S60 went to S990 in this scan: part lost
+      MagRetract : Bool;           // Commands to the device blocks, set in section 3
+      SwvToPickup : Bool;
+      SwvToDropdown : Bool;
+      Grip : Bool;
+      Release : Bool;
+   END_VAR
+
+   VAR CONSTANT
+      S00_Ready : Int := 0;
+      S10_MagRetract : Int := 10;
+      S20_MagPushOut : Int := 20;
+      S30_SwvToPickup : Int := 30;
+      S40_VacuumOn : Int := 40;
+      S50_WaitNextReady : Int := 50;
+      S60_SwvToDropdown : Int := 60;
+      S70_VacuumOff : Int := 70;
+      S80_CycleEnd : Int := 80;
+      S90_MagEmpty : Int := 90;
+      S100_WaitPart : Int := 100;
+      S900_HomingRequired : Int := 900;
+      S910_HomeSwivel : Int := 910;
+      S920_HomeVacuumOff : Int := 920;
+      S990_Alarm : Int := 990;
+      MoveTimeout : Time := T#5S;  // Step table, Timeout -> S990 (spec: 3 s)
+      SettleTime : Time := T#100MS; // S70, S920: vacuum-off before the next move
+      BatchSize : Int := 4;        // Section 5, Batch
+      IntMax : Int := 32767;       // Counters stop at their type's maximum
+      DIntMax : DInt := 2147483647;
+   END_VAR
+
+
+BEGIN
+// =====================================================================
+// 1. Every scan
+// =====================================================================
+#FirstScan := NOT #Initialised;
+#Initialised := TRUE;
+
+"LNK_NextReady" := TRUE;
+
+
+#StartTrig(CLK := #PNL_StartButton);
+#ResetTrig(CLK := #PNL_ResetButton);
+#EStopTrig(CLK := NOT #PNL_EStopOk);
+
+#StartP := #StartTrig.Q;
+#ResetP := #ResetTrig.Q;
+
+#Blink := #Clock_1Hz;
+#Home := #MAG_CylExtended AND #SWV_AtDropdown;
+#InCycle := #CurStep >= #S10_MagRetract AND #CurStep <= #S70_VacuumOff;
+
+// Stop ends the run at S80; in S10..S70 it also pauses the step until Start
+IF NOT #PNL_StopReleased THEN
+    #StopReq := TRUE;
+    #Paused := #Paused OR #InCycle;
+ELSIF #StartP THEN
+    #Paused := FALSE;
+END_IF;
+
+#StepTimer(IN := #CurStep = #LastStep AND NOT #Paused, PT := T#24H);
+#StepTime := #StepTimer.ET;
+#LastStep := #CurStep;
+
+
+// =====================================================================
+// 2. Transitions: at most one per scan; the timout is checked last
+// =====================================================================
+#PartLost := FALSE;
+
+IF #FirstScan THEN
+    IF #Home THEN
+        #CurStep := #S00_Ready;
+    ELSE
+        #CurStep := #S900_HomingRequired;
+    END_IF;
+ELSIF NOT #PNL_EStopOk THEN
+    #CurStep := #S900_HomingRequired;
+ELSIF #Paused THEN
+    // Section 5, Paused: the step holds; only a lost part ends it
+    IF (#CurStep = #S50_WaitNextReady OR #CurStep = #S60_SwvToDropdown)
+        AND NOT #Grp.Gripped
+    THEN
+        #PartLost := TRUE;
+        #CurStep := #S990_Alarm;
+    END_IF;
+ELSE
+    CASE #CurStep OF
+        #S900_HomingRequired:
+            IF #ResetP AND #PNL_EStopOk THEN
+                #CurStep := #S910_HomeSwivel;
+            END_IF;
+
+        #S910_HomeSwivel:
+            IF #SWV_AtDropdown THEN
+                #CurStep := #S920_HomeVacuumOff;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S920_HomeVacuumOff:
+            IF #StepTime >= #SettleTime AND #Home THEN
+                #CurStep := #S00_Ready;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S00_Ready:
+            #StopReq := FALSE;
+            IF NOT #Home THEN
+                #CurStep := #S990_Alarm;
+            ELSIF #StartP AND #PNL_StopReleased THEN
+                IF #MAG_MagazineEmpty THEN
+                    #CurStep := #S90_MagEmpty;
+                ELSE
+                    #Batch := #PNL_BatchSelected AND NOT #PNL_ManualMode;
+                    #BatchCount := 0;
+                    #CurStep := #S10_MagRetract;
+                END_IF;
+            END_IF;
+
+        #S10_MagRetract:
+            IF #MAG_CylRetracted THEN
+                #CurStep := #S20_MagPushOut;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S20_MagPushOut:
+            IF #MAG_CylExtended THEN
+                //IF #MAG_MagazineEmpty THEN
+                //    #CurStep := #S90_MagEmpty;
+                //ELSE
+                #CurStep := #S30_SwvToPickup;
+                //END_IF;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S30_SwvToPickup:
+            IF #SWV_AtPickup THEN
+                #CurStep := #S40_VacuumOn;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S40_VacuumOn:
+            IF #Grp.Gripped THEN
+                #CurStep := #S50_WaitNextReady;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S50_WaitNextReady:
+            IF NOT #Grp.Gripped THEN
+                #PartLost := TRUE;
+                #CurStep := #S990_Alarm;
+            //ELSIF #LNK_NextReady THEN
+            ELSE
+                #CurStep := #S60_SwvToDropdown;
+            END_IF;
+
+        #S60_SwvToDropdown:
+            IF NOT #Grp.Gripped THEN
+                #PartLost := TRUE;
+                #CurStep := #S990_Alarm;
+            ELSIF #SWV_AtDropdown THEN
+                #CurStep := #S70_VacuumOff;
+            ELSIF #StepTime >= #MoveTimeout THEN
+                #CurStep := #S990_Alarm;
+            END_IF;
+
+        #S70_VacuumOff:
+            IF #StepTime >= #SettleTime THEN
+                #BatchCount := #BatchCount + 1;
+                #CurStep := #S80_CycleEnd;
+            END_IF;
+
+        #S80_CycleEnd:
+            IF #StopReq OR #PNL_ManualMode THEN
+                #CurStep := #S00_Ready;
+            ELSIF #Batch AND #BatchCount >= #BatchSize THEN
+                #CurStep := #S00_Ready;
+            ELSIF #MAG_MagazineEmpty THEN
+                IF #Batch THEN
+                    #CurStep := #S100_WaitPart;
+                ELSE
+                    #CurStep := #S90_MagEmpty;
+                END_IF;
+            ELSE
+                #CurStep := #S10_MagRetract;
+            END_IF;
+
+        #S90_MagEmpty:
+            #StopReq := FALSE;
+            IF NOT #Home THEN
+                #CurStep := #S900_HomingRequired;
+            ELSIF #StartP AND #PNL_StopReleased AND NOT #MAG_MagazineEmpty THEN
+                #Batch := #PNL_BatchSelected AND NOT #PNL_ManualMode;
+                #BatchCount := 0;
+                #CurStep := #S10_MagRetract;
+            END_IF;
+
+        #S100_WaitPart:
+            IF NOT #Home THEN
+                #CurStep := #S900_HomingRequired;
+            ELSIF #StopReq THEN
+                #CurStep := #S00_Ready;
+            ELSIF NOT #MAG_MagazineEmpty THEN
+                #CurStep := #S10_MagRetract;
+            END_IF;
+
+        #S990_Alarm:
+            IF #ResetP AND #PNL_EStopOk THEN
+                #CurStep := #S910_HomeSwivel;
+            END_IF;
+
+        ELSE
+            #CurStep := #S990_Alarm;
+
+    END_CASE;
+END_IF;
+
+IF #CurStep < #S10_MagRetract OR #CurStep > #S70_VacuumOff THEN
+    #Paused := FALSE;
+END_IF;
+
+// =====================================================================
+// 3. Outputs: all off, then the "Outputs on" of the current step.
+//    Assigned only here; the coils only go through the device blocks.
+// =====================================================================
+#MagRetract := FALSE;
+#SwvToPickup := FALSE;
+#SwvToDropdown := FALSE;
+#Grip := FALSE;
+#Release := FALSE;
+
+#PNL_StartLamp := FALSE;
+#PNL_ResetLamp := FALSE;
+#PNL_LampQ1 := FALSE;
+#PNL_LampQ2 := FALSE;
+#PNL_NoPartLed1 := FALSE;
+#PNL_NoPartLed2 := FALSE;
+
+CASE #CurStep OF
+    #S900_HomingRequired:
+        #PNL_LampQ1 := #Blink AND #PNL_EStopOk;
+        #PNL_LampQ2 := #Blink AND #PNL_EStopOk;
+        #PNL_ResetLamp := #Blink AND #PNL_EStopOk;
+
+    #S910_HomeSwivel:
+        #SwvToDropdown := TRUE;
+        #PNL_LampQ1 := TRUE;
+        #PNL_LampQ2 := TRUE;
+        #PNL_ResetLamp := TRUE;
+
+    #S920_HomeVacuumOff:
+        #Release := TRUE;
+        #SwvToDropdown := TRUE;
+        #PNL_LampQ1 := TRUE;
+        #PNL_LampQ2 := TRUE;
+        #PNL_ResetLamp := TRUE;
+
+    #S00_Ready:
+        #PNL_StartLamp := #Blink;
+
+    #S10_MagRetract:
+        #MagRetract := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S20_MagPushOut:
+        #PNL_StartLamp := TRUE;
+
+    #S30_SwvToPickup:
+        #SwvToPickup := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S40_VacuumOn:
+        #Grip := TRUE;
+        #SwvToPickup := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S50_WaitNextReady:
+        #Grip := TRUE;
+        #SwvToPickup := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S60_SwvToDropdown:
+        #Grip := TRUE;
+        #SwvToDropdown := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S70_VacuumOff:
+        #Release := TRUE;
+        #SwvToDropdown := TRUE;
+        #PNL_StartLamp := TRUE;
+
+    #S80_CycleEnd:
+        #PNL_StartLamp := TRUE;
+
+    #S90_MagEmpty:
+        #PNL_NoPartLed1 := #Blink;
+        #PNL_NoPartLed2 := NOT #Blink;
+        #PNL_StartLamp := #Blink;
+
+    #S100_WaitPart:
+        #PNL_LampQ2 := #Blink;
+        #PNL_StartLamp := TRUE;
+
+    #S990_Alarm:
+        #PNL_LampQ1 := #Blink;
+        #PNL_LampQ2 := #Blink;
+        #PNL_ResetLamp := #Blink;
+END_CASE;
+
+// Section 5, Paused: the swivel stops where it is (5/3 closed centre); the
+// magazine cylinder and the gripper keep the step's coils, so a part stays held
+IF #Paused THEN
+    #SwvToPickup := FALSE;
+    #SwvToDropdown := FALSE;
+    #PNL_StartLamp := #Blink;
+END_IF;
+
+// Magazine cylinder. Interlock: retract only while the swivel is at dropdown,
+// so the spring never pushes the cylinder into swivel at pickup.
+#Mag(CmdWork := #MagRetract,
+     PermWork := #SWV_AtDropdown AND NOT #SWV_AtPickup,
+     SensWork := #MAG_CylRetracted,
+     SensRest := #MAG_CylExtended);
+
+// Swivel. Interlock: to pickup only while the magazine cylinder is extended,
+// so the swivel is never at pickup when the cylinder springs out.
+#Swivel(CmdA := #SwvToPickup,
+        CmdB := #SwvToDropdown,
+        PermA := #MAG_CylExtended AND NOT #MAG_CylRetracted,
+        PermB := TRUE,
+        SensA := #SWV_AtPickup,
+        SensB := #SWV_AtDropdown);
+
+#Grp(CmdGrip := #Grip,
+     CmdRelease := #Release,
+     SensVacuum := #GRP_PartGripped);
+
+#MAG_CylRetract := #Mag.Coil;
+#SWV_ToPickup := #Swivel.CoilA;
+#SWV_ToDropdown := #Swivel.CoilB;
+#GRP_Grip := #Grp.CoilGrip;
+#GRP_Release := #Grp.CoilRelease;
+
+// =====================================================================
+// 4. Counters: the spec's section 5 counters, from this scan's transition
+//    LastStep -> CurStep. Each stops at its type's maximum.
+// =====================================================================
+IF #LastStep = #S20_MagPushOut AND #CurStep = #S30_SwvToPickup THEN
+    IF #CyclesDetailsFed < #IntMax THEN
+        #CyclesDetailsFed := #CyclesDetailsFed + 1;
+    END_IF;
+END_IF;
+
+IF #LastStep = #S50_WaitNextReady AND #CurStep = #S60_SwvToDropdown THEN
+    IF #CyclesTotal < #IntMax THEN
+        #CyclesTotal := #CyclesTotal + 1;
+    END_IF;
+
+    IF #PNL_ManualMode THEN
+        IF #CyclesInManual < #IntMax THEN
+            #CyclesInManual := #CyclesInManual + 1;
+        END_IF;
+    ELSIF #CyclesInAuto < #IntMax THEN
+        #CyclesInAuto := #CyclesInAuto + 1;
+    END_IF;
+END_IF;
+
+IF #PartLost AND #CyclesDetailsLost < #DIntMax THEN
+    #CyclesDetailsLost := #CyclesDetailsLost + 1;
+END_IF;
+
+IF #EStopTrig.Q AND NOT #FirstScan AND #AmountOfESTOP < #IntMax THEN
+    #AmountOfESTOP := #AmountOfESTOP + 1;
+END_IF;
+END_FUNCTION_BLOCK

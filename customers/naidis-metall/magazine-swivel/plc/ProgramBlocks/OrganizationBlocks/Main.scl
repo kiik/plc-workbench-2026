@@ -1,0 +1,85 @@
+// LAD in the station's TIA Portal project; Main.lad.xml next to this file
+// holds the three networks as stored. This is their SCL equivalent, in
+// network order. Extracted from the final project (2026-12-01).
+ORGANIZATION_BLOCK "Main"
+TITLE = Main Program Sweep (Cycle)
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR_INPUT
+      Initial_Call : Bool;
+      Remanence : Bool;
+   END_VAR
+
+BEGIN
+// Network 1: station 1
+"CapsFeeder_DB"(PNL_StartButton       := "PNL_StartButton",
+                PNL_StopReleased      := "PNL_StopReleased",
+                PNL_ManualMode        := "PNL_ManualMode",
+                PNL_ResetButton       := "PNL_ResetButton",
+                PNL_EStopOk           := "PNL_EStopOk",
+                PNL_BatchSelected     := "PNL_BatchSelected",
+                MAG_CylExtended       := "MAG_CylExtended",
+                MAG_CylRetracted      := "MAG_CylRetracted",
+                MAG_MagazineEmpty     := "MAG_MagazineEmpty",
+                GRP_PartGripped       := "GRP_PartGripped",
+                SWV_AtPickup          := "SWV_AtPickup",
+                SWV_AtDropdown        := "SWV_AtDropdown",
+                LNK_NextReady         := "LNK_NextReady",
+                Clock_1Hz             := "Clock_1Hz",
+                CyclesTotal           := "Statistics_DB".CyclesTotal,
+                CyclesInManual        := "Statistics_DB".CyclesInManual,
+                CyclesInAuto          := "Statistics_DB".CyclesInAuto,
+                CyclesDetailsFed      := "Statistics_DB".CyclesDetailsFed,
+                CyclesSuccTransported := "Statistics_DB".CyclesSuccTransported,
+                CyclesDetailsLost     := "Statistics_DB".CyclesDetailsLost,
+                AmountOfESTOP         := "Statistics_DB".AmountOfESTOP,
+                PNL_StartLamp         => "PNL_StartLamp",
+                PNL_ResetLamp         => "PNL_ResetLamp",
+                PNL_LampQ1            => "PNL_LampQ1",
+                PNL_LampQ2            => "PNL_LampQ2",
+                PNL_NoPartLed1        => "PNL_NoPartLed1",
+                PNL_NoPartLed2        => "PNL_NoPartLed2",
+                MAG_CylRetract        => "MAG_CylRetract",
+                GRP_Grip              => "GRP_Grip",
+                GRP_Release           => "GRP_Release",
+                SWV_ToPickup          => "SWV_ToPickup",
+                SWV_ToDropdown        => "SWV_ToDropdown");
+
+// Network 2: station 2, the "(1)" tags; Emergency stop, Batch, the clock
+// and the counters are station 1's
+"CapsFeeder_DB_2"(PNL_StartButton       := "PNL_StartButton(1)",
+                  PNL_StopReleased      := "PNL_StopReleased(1)",
+                  PNL_ManualMode        := "PNL_ManualMode(1)",
+                  PNL_ResetButton       := "PNL_ResetButton(1)",
+                  PNL_EStopOk           := "PNL_EStopOk",
+                  PNL_BatchSelected     := "PNL_BatchSelected",
+                  MAG_CylExtended       := "MAG_CylExtended(1)",
+                  MAG_CylRetracted      := "MAG_CylRetracted(1)",
+                  MAG_MagazineEmpty     := "MAG_MagazineEmpty(1)",
+                  GRP_PartGripped       := "GRP_PartGripped(1)",
+                  SWV_AtPickup          := "SWV_AtPickup(1)",
+                  SWV_AtDropdown        := "SWV_AtDropdown(1)",
+                  LNK_NextReady         := "LNK_NextReady(1)",
+                  Clock_1Hz             := "Clock_1Hz",
+                  CyclesTotal           := "Statistics_DB".CyclesTotal,
+                  CyclesInManual        := "Statistics_DB".CyclesInManual,
+                  CyclesInAuto          := "Statistics_DB".CyclesInAuto,
+                  CyclesDetailsFed      := "Statistics_DB".CyclesDetailsFed,
+                  CyclesSuccTransported := "Statistics_DB".CyclesSuccTransported,
+                  CyclesDetailsLost     := "Statistics_DB".CyclesDetailsLost,
+                  AmountOfESTOP         := "Statistics_DB".AmountOfESTOP,
+                  PNL_StartLamp         => "PNL_StartLamp(1)",
+                  PNL_ResetLamp         => "PNL_ResetLamp(1)",
+                  PNL_LampQ1            => "PNL_LampQ1(1)",
+                  PNL_LampQ2            => "PNL_LampQ2(1)",
+                  PNL_NoPartLed1        => "PNL_NoPartLed1(1)",
+                  PNL_NoPartLed2        => "PNL_NoPartLed2(1)",
+                  MAG_CylRetract        => "MAG_CylRetract(1)",
+                  GRP_Grip              => "GRP_Grip(1)",
+                  GRP_Release           => "GRP_Release(1)",
+                  SWV_ToPickup          => "SWV_ToPickup(1)",
+                  SWV_ToDropdown        => "SWV_ToDropdown(1)");
+
+// Network 3: a normally closed contact and a coil
+"Tag_1" := NOT "PNL_EStopOk";
+END_ORGANIZATION_BLOCK

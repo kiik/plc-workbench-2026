@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Networks Block="Main">
+<FlgNet xmlns="http://www.siemens.com/automation/2015/FunctionLadderDiagram" Version="14.0.0.2" Lang="LAD_CLASSIC" Routed="true">
+  <Parts>
+    <CRef UId="30" RefId="20">
+      <CodeBlock UId="29" RefId="13" />
+      <Instance UId="31" RefId="15" />
+    </CRef>
+    <ORef UId="25" RefId="58" />
+    <ORef UId="27" RefId="21" />
+    <ORef UId="32" RefId="22" />
+    <ORef UId="34" RefId="23" />
+    <ORef UId="36" RefId="27" />
+    <ORef UId="38" RefId="28" />
+    <ORef UId="40" RefId="29" />
+    <ORef UId="42" RefId="30" />
+    <ORef UId="44" RefId="31" />
+    <ORef UId="46" RefId="32" />
+    <ORef UId="48" RefId="33" />
+    <ORef UId="50" RefId="34" />
+    <ORef UId="52" RefId="35" />
+    <ORef UId="54" RefId="36" />
+    <ORef UId="78" RefId="38" />
+    <ORef UId="80" RefId="39" />
+    <ORef UId="82" RefId="40" />
+    <ORef UId="84" RefId="41" />
+    <ORef UId="86" RefId="42" />
+    <ORef UId="88" RefId="43" />
+    <ORef UId="90" RefId="44" />
+    <ORef UId="56" RefId="45" />
+    <ORef UId="58" RefId="46" />
+    <ORef UId="60" RefId="19" />
+    <ORef UId="62" RefId="47" />
+    <ORef UId="64" RefId="48" />
+    <ORef UId="66" RefId="49" />
+    <ORef UId="68" RefId="50" />
+    <ORef UId="70" RefId="51" />
+    <ORef UId="72" RefId="52" />
+    <ORef UId="74" RefId="53" />
+    <ORef UId="76" RefId="57" />
+  </Parts>
+  <Wires>
+    <Wire UId="21">
+      <Powerrail />
+      <PCon UId="30" PinName="en" />
+    </Wire>
+    <Wire UId="26">
+      <OCon UId="25" />
+      <PCon UId="30" PinName="PNL_StartButton" />
+    </Wire>
+    <Wire UId="28">
+      <OCon UId="27" />
+      <PCon UId="30" PinName="PNL_StopReleased" />
+    </Wire>
+    <Wire UId="33">
+      <OCon UId="32" />
+      <PCon UId="30" PinName="PNL_ManualMode" />
+    </Wire>
+    <Wire UId="35">
+      <OCon UId="34" />
+      <PCon UId="30" PinName="PNL_ResetButton" />
+    </Wire>
+    <Wire UId="37">
+      <OCon UId="36" />
+      <PCon UId="30" PinName="PNL_EStopOk" />
+    </Wire>
+    <Wire UId="39">
+      <OCon UId="38" />
+      <PCon UId="30" PinName="PNL_BatchSelected" />
+    </Wire>
+    <Wire UId="41">
+      <OCon UId="40" />
+      <PCon UId="30" PinName="MAG_CylExtended" />
+    </Wire>
+    <Wire UId="43">
+      <OCon UId="42" />
+      <PCon UId="30" PinName="MAG_CylRetracted" />
+    </Wire>
+    <Wire UId="45">
+      <OCon UId="44" />
+      <PCon UId="30" PinName="MAG_MagazineEmpty" />
+    </Wire>
+    <Wire UId="47">
+      <OCon UId="46" />
+      <PCon UId="30" PinName="GRP_PartGripped" />
+    </Wire>
+    <Wire UId="49">
+      <OCon UId="48" />
+      <PCon UId="30" PinName="SWV_AtPickup" />
+    </Wire>
+    <Wire UId="51">
+      <OCon UId="50" />
+      <PCon UId="30" PinName="SWV_AtDropdown" />
+    </Wire>
+    <Wire UId="53">
+      <OCon UId="52" />
+      <PCon UId="30" PinName="LNK_NextReady" />
+    </Wire>
+    <Wire UId="55">
+      <OCon UId="54" />
+      <PCon UId="30" PinName="Clock_1Hz" />
+    </Wire>
+    <Wire UId="79">
+      <OCon UId="78" />
+      <PCon UId="30" PinName="CyclesTotal" />
+    </Wire>
+    <Wire UId="81">
+      <OCon UId="80" />
+      <PCon UId="30" PinName="CyclesInManual" />
+    </Wire>
+    <Wire UId="83">
+      <OCon UId="82" />
+      <PCon UId="30" PinName="CyclesInAuto" />
+    </Wire>
+    <Wire UId="85">
+      <OCon UId="84" />
+      <PCon UId="30" PinName="CyclesDetailsFed" />
+    </Wire>
+    <Wire UId="87">
+      <OCon UId="86" />
+      <PCon UId="30" PinName="CyclesSuccTransported" />
+    </Wire>
+    <Wire UId="89">
+      <OCon UId="88" />
+      <PCon UId="30" PinName="CyclesDetailsLost" />
+    </Wire>
+    <Wire UId="91">
+      <OCon UId="90" />
+      <PCon UId="30" PinName="AmountOfESTOP" />
+    </Wire>
+    <Wire UId="57">
+      <PCon UId="30" PinName="PNL_StartLamp" />
+      <OCon UId="56" />
+    </Wire>
+    <Wire UId="59">
+      <PCon UId="30" PinName="PNL_ResetLamp" />
+      <OCon UId="58" />
+    </Wire>
+    <Wire UId="61">
+      <PCon UId="30" PinName="PNL_LampQ1" />
+      <OCon UId="60" />
+    </Wire>
+    <Wire UId="63">
+      <PCon UId="30" PinName="PNL_LampQ2" />
+      <OCon UId="62" />
+    </Wire>
+    <Wire UId="65">
+      <PCon UId="30" PinName="PNL_NoPartLed1" />
+      <OCon UId="64" />
+    </Wire>
+    <Wire UId="67">
+      <PCon UId="30" PinName="PNL_NoPartLed2" />
+      <OCon UId="66" />
+    </Wire>
+    <Wire UId="69">
+      <PCon UId="30" PinName="MAG_CylRetract" />
+      <OCon UId="68" />
+    </Wire>
+    <Wire UId="71">
+      <PCon UId="30" PinName="GRP_Grip" />
+      <OCon UId="70" />
+    </Wire>
+    <Wire UId="73">
+      <PCon UId="30" PinName="GRP_Release" />
+      <OCon UId="72" />
+    </Wire>
+    <Wire UId="75">
+      <PCon UId="30" PinName="SWV_ToPickup" />
+      <OCon UId="74" />
+    </Wire>
+    <Wire UId="77">
+      <PCon UId="30" PinName="SWV_ToDropdown" />
+      <OCon UId="76" />
+    </Wire>
+  </Wires>
+</FlgNet>
+<FlgNet xmlns="http://www.siemens.com/automation/2015/FunctionLadderDiagram" Version="14.0.0.2" Lang="LAD_CLASSIC" Routed="true">
+  <Parts>
+    <CRef UId="23" RefId="20">
+      <CodeBlock UId="22" RefId="13" />
+      <Instance UId="24" RefId="59" />
+    </CRef>
+    <ORef UId="26" RefId="60" />
+    <ORef UId="28" RefId="61" />
+    <ORef UId="30" RefId="62" />
+    <ORef UId="32" RefId="63" />
+    <ORef UId="34" RefId="27" />
+    <ORef UId="36" RefId="28" />
+    <ORef UId="38" RefId="64" />
+    <ORef UId="40" RefId="65" />
+    <ORef UId="42" RefId="66" />
+    <ORef UId="44" RefId="67" />
+    <ORef UId="46" RefId="68" />
+    <ORef UId="48" RefId="69" />
+    <ORef UId="50" RefId="70" />
+    <ORef UId="52" RefId="36" />
+    <ORef UId="54" RefId="38" />
+    <ORef UId="56" RefId="39" />
+    <ORef UId="58" RefId="40" />
+    <ORef UId="60" RefId="41" />
+    <ORef UId="62" RefId="42" />
+    <ORef UId="64" RefId="43" />
+    <ORef UId="66" RefId="44" />
+    <ORef UId="68" RefId="71" />
+    <ORef UId="70" RefId="72" />
+    <ORef UId="72" RefId="73" />
+    <ORef UId="74" RefId="74" />
+    <ORef UId="76" RefId="75" />
+    <ORef UId="78" RefId="76" />
+    <ORef UId="80" RefId="77" />
+    <ORef UId="82" RefId="78" />
+    <ORef UId="84" RefId="79" />
+    <ORef UId="86" RefId="80" />
+    <ORef UId="88" RefId="81" />
+  </Parts>
+  <Wires>
+    <Wire UId="21">
+      <Powerrail />
+      <PCon UId="23" PinName="en" />
+    </Wire>
+    <Wire UId="25">
+      <OCon UId="26" />
+      <PCon UId="23" PinName="PNL_StartButton" />
+    </Wire>
+    <Wire UId="27">
+      <OCon UId="28" />
+      <PCon UId="23" PinName="PNL_StopReleased" />
+    </Wire>
+    <Wire UId="29">
+      <OCon UId="30" />
+      <PCon UId="23" PinName="PNL_ManualMode" />
+    </Wire>
+    <Wire UId="31">
+      <OCon UId="32" />
+      <PCon UId="23" PinName="PNL_ResetButton" />
+    </Wire>
+    <Wire UId="33">
+      <OCon UId="34" />
+      <PCon UId="23" PinName="PNL_EStopOk" />
+    </Wire>
+    <Wire UId="35">
+      <OCon UId="36" />
+      <PCon UId="23" PinName="PNL_BatchSelected" />
+    </Wire>
+    <Wire UId="37">
+      <OCon UId="38" />
+      <PCon UId="23" PinName="MAG_CylExtended" />
+    </Wire>
+    <Wire UId="39">
+      <OCon UId="40" />
+      <PCon UId="23" PinName="MAG_CylRetracted" />
+    </Wire>
+    <Wire UId="41">
+      <OCon UId="42" />
+      <PCon UId="23" PinName="MAG_MagazineEmpty" />
+    </Wire>
+    <Wire UId="43">
+      <OCon UId="44" />
+      <PCon UId="23" PinName="GRP_PartGripped" />
+    </Wire>
+    <Wire UId="45">
+      <OCon UId="46" />
+      <PCon UId="23" PinName="SWV_AtPickup" />
+    </Wire>
+    <Wire UId="47">
+      <OCon UId="48" />
+      <PCon UId="23" PinName="SWV_AtDropdown" />
+    </Wire>
+    <Wire UId="49">
+      <OCon UId="50" />
+      <PCon UId="23" PinName="LNK_NextReady" />
+    </Wire>
+    <Wire UId="51">
+      <OCon UId="52" />
+      <PCon UId="23" PinName="Clock_1Hz" />
+    </Wire>
+    <Wire UId="53">
+      <OCon UId="54" />
+      <PCon UId="23" PinName="CyclesTotal" />
+    </Wire>
+    <Wire UId="55">
+      <OCon UId="56" />
+      <PCon UId="23" PinName="CyclesInManual" />
+    </Wire>
+    <Wire UId="57">
+      <OCon UId="58" />
+      <PCon UId="23" PinName="CyclesInAuto" />
+    </Wire>
+    <Wire UId="59">
+      <OCon UId="60" />
+      <PCon UId="23" PinName="CyclesDetailsFed" />
+    </Wire>
+    <Wire UId="61">
+      <OCon UId="62" />
+      <PCon UId="23" PinName="CyclesSuccTransported" />
+    </Wire>
+    <Wire UId="63">
+      <OCon UId="64" />
+      <PCon UId="23" PinName="CyclesDetailsLost" />
+    </Wire>
+    <Wire UId="65">
+      <OCon UId="66" />
+      <PCon UId="23" PinName="AmountOfESTOP" />
+    </Wire>
+    <Wire UId="67">
+      <PCon UId="23" PinName="PNL_StartLamp" />
+      <OCon UId="68" />
+    </Wire>
+    <Wire UId="69">
+      <PCon UId="23" PinName="PNL_ResetLamp" />
+      <OCon UId="70" />
+    </Wire>
+    <Wire UId="71">
+      <PCon UId="23" PinName="PNL_LampQ1" />
+      <OCon UId="72" />
+    </Wire>
+    <Wire UId="73">
+      <PCon UId="23" PinName="PNL_LampQ2" />
+      <OCon UId="74" />
+    </Wire>
+    <Wire UId="75">
+      <PCon UId="23" PinName="PNL_NoPartLed1" />
+      <OCon UId="76" />
+    </Wire>
+    <Wire UId="77">
+      <PCon UId="23" PinName="PNL_NoPartLed2" />
+      <OCon UId="78" />
+    </Wire>
+    <Wire UId="79">
+      <PCon UId="23" PinName="MAG_CylRetract" />
+      <OCon UId="80" />
+    </Wire>
+    <Wire UId="81">
+      <PCon UId="23" PinName="GRP_Grip" />
+      <OCon UId="82" />
+    </Wire>
+    <Wire UId="83">
+      <PCon UId="23" PinName="GRP_Release" />
+      <OCon UId="84" />
+    </Wire>
+    <Wire UId="85">
+      <PCon UId="23" PinName="SWV_ToPickup" />
+      <OCon UId="86" />
+    </Wire>
+    <Wire UId="87">
+      <PCon UId="23" PinName="SWV_ToDropdown" />
+      <OCon UId="88" />
+    </Wire>
+  </Wires>
+</FlgNet>
+<FlgNet xmlns="http://www.siemens.com/automation/2015/FunctionLadderDiagram" Version="14.0.0.2" Lang="LAD_CLASSIC" Routed="true">
+  <Parts>
+    <Part UId="30" Gate="Contact">
+      <Negated PinName="operand" />
+    </Part>
+    <Part UId="35" Gate="Coil" />
+    <ORef UId="31" RefId="27" />
+    <ORef UId="36" RefId="82" />
+  </Parts>
+  <Wires>
+    <Wire UId="21">
+      <Powerrail />
+      <PCon UId="30" PinName="in" />
+    </Wire>
+    <Wire UId="29">
+      <OCon UId="31" />
+      <PCon UId="30" PinName="operand" />
+    </Wire>
+    <Wire UId="33">
+      <PCon UId="30" PinName="out" />
+      <PCon UId="35" PinName="in" />
+    </Wire>
+    <Wire UId="34">
+      <OCon UId="36" />
+      <PCon UId="35" PinName="operand" />
+    </Wire>
+  </Wires>
+</FlgNet>
+</Networks>

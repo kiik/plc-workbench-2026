@@ -1,0 +1,25 @@
+Name;DataType;Address;Comment
+PNL_StartButton;Bool;%I0.0;0S1 Start button: 1 = pressed
+PNL_StopReleased;Bool;%I0.1;0S2 Stop button, NC: 1 = released
+PNL_ManualMode;Bool;%I0.2;0S3 Key switch: 1 = manual, 0 = auto
+PNL_ResetButton;Bool;%I0.3;0S4 Reset button: 1 = pressed
+PNL_EStopOk;Bool;%I0.4;0S5 Emergency stop in the button box, NC, read by the PLC only; cuts nothing in hardware: 1 = released
+PNL_BatchSelected;Bool;%I0.5;0S6 Batch button in the button box, NO: 1 = pressed, a run started now is a batch
+MAG_CylExtended;Bool;%I2.1;1S1 Magazine cylinder: 1 = extended
+MAG_CylRetracted;Bool;%I2.2;1S2 Magazine cylinder: 1 = retracted
+GRP_PartGripped;Bool;%I2.3;2S1 Gripper low pressure sensor: 1 = vacuum reached, part gripped
+SWV_AtPickup;Bool;%I2.4;3S1 Swivel: 1 = at pickup
+SWV_AtDropdown;Bool;%I2.5;3S2 Swivel: 1 = at dropdown
+MAG_MagazineEmpty;Bool;%I2.6;1S3 Magazine: 1 = no parts left
+LNK_NextReady;Bool;%M10.1;4S1 Permit from the colour sorter, a PLC variable: 1 = sorter can take a part (spec ?4: virtual); CapsFeeder sets it to 1 every scan
+PNL_StartLamp;Bool;%Q0.0;0H1 Start button lamp: 1 = on
+PNL_ResetLamp;Bool;%Q0.1;0H2 Reset button lamp: 1 = on
+PNL_LampQ1;Bool;%Q0.2;0H3 Indicator lamp Q1: 1 = on
+PNL_LampQ2;Bool;%Q0.3;0H4 Indicator lamp Q2: 1 = on
+PNL_NoPartLed1;Bool;%Q0.4;0H5 No-part LED 1: 1 = on
+PNL_NoPartLed2;Bool;%Q0.5;0H6 No-part LED 2: 1 = on
+MAG_CylRetract;Bool;%Q2.0;1Y1A Magazine cylinder valve: 1 = retract
+GRP_Grip;Bool;%Q2.1;2Y1A Gripper valve: 1 = vacuum on
+GRP_Release;Bool;%Q2.2;2Y1B Gripper valve: 1 = vacuum off
+SWV_ToPickup;Bool;%Q2.3;3Y1A Swivel valve: 1 = turn to pickup
+SWV_ToDropdown;Bool;%Q2.4;3Y1B Swivel valve: 1 = turn to dropdown

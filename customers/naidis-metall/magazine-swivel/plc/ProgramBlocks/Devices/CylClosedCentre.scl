@@ -1,0 +1,79 @@
+FUNCTION_BLOCK "CylClosedCentre"
+TITLE = Cylinder on a 5/3 closed-centre double-solenoid valve
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR_INPUT
+      CmdA : Bool;         // 1 = drive to A (coil A)
+      CmdB : Bool;         // 1 = drive to B (coil B)
+      PermA : Bool;        // Interlock: coil A is on only while 1
+      PermB : Bool;        // Interlock: coil B is on only while 1
+      SensA : Bool;        // End sensor at A: 1 = there
+      SensB : Bool;        // End sensor at B: 1 = there
+   END_VAR
+
+   VAR_OUTPUT
+      CoilA : Bool;        // Valve coil A
+      CoilB : Bool;        // Valve coil B
+      AtA : Bool;          // A sensor on, B sensor off
+      AtB : Bool;          // B sensor on, A sensor off
+      Moving : Bool;       // Travelling towards the end its coil drives it to
+      SensorFault : Bool;  // Both end sensors on: a sensor is stuck or misplaced
+      CmdFault : Bool;     // A and B commanded together: neither coil is switched on
+      TimeA : Time;        // Last travel time to A
+      TimeB : Time;        // Last travel time to B
+   END_VAR
+
+   VAR
+      TravelTimer : TON_TIME;
+      LastDir : Int;
+   END_VAR
+
+   VAR_TEMP
+      Dir : Int;           // 0 = no coil, 1 = to A, 2 = to B
+      AtTarget : Bool;
+   END_VAR
+
+
+BEGIN
+// With both coils off the valve closes both cylinder ports and the cylinder
+// stops where it is. The two coils are never on together. Interlocks are
+// applied here, so they hold whichever step commands the coils.
+
+#CmdFault := #CmdA AND #CmdB;
+#CoilA := #CmdA AND NOT #CmdB AND #PermA;
+#CoilB := #CmdB AND NOT #CmdA AND #PermB;
+
+// Position
+#AtA := #SensA AND NOT #SensB;
+#AtB := #SensB AND NOT #SensA;
+
+// Travel time: from a coil switching on until the end it drives to.
+// A move that is stopped (coils off) is not timed.
+IF #CoilA THEN
+    #Dir := 1;
+ELSIF #CoilB THEN
+    #Dir := 2;
+ELSE
+    #Dir := 0;
+END_IF;
+
+#AtTarget := ((#Dir = 1) AND #AtA) OR ((#Dir = 2) AND #AtB);
+
+IF #Dir <> #LastDir THEN
+    #Moving := (#Dir <> 0) AND NOT #AtTarget;
+END_IF;
+
+#TravelTimer(IN := #Moving AND (#Dir = #LastDir),
+             PT := T#1H);
+
+IF #Moving AND #AtTarget THEN
+    #Moving := FALSE;
+    IF #Dir = 1 THEN
+        #TimeA := #TravelTimer.ET;
+    ELSE
+        #TimeB := #TravelTimer.ET;
+    END_IF;
+END_IF;
+
+#LastDir := #Dir;
+END_FUNCTION_BLOCK

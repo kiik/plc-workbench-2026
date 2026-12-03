@@ -1,0 +1,62 @@
+FUNCTION_BLOCK "CylSpringReturn"
+TITLE = Cylinder on a 5/2 single-solenoid valve with spring return
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR_INPUT
+      CmdWork : Bool;      // 1 = drive to Work (coil on)
+      PermWork : Bool;     // Interlock: the coil is on only while 1
+      SensWork : Bool;     // End sensor at Work: 1 = there
+      SensRest : Bool;     // End sensor at Rest (spring end): 1 = there
+   END_VAR
+
+   VAR_OUTPUT
+      Coil : Bool;         // Valve coil
+      AtWork : Bool;       // Work sensor on, Rest sensor off
+      AtRest : Bool;       // Rest sensor on, Work sensor off
+      Moving : Bool;       // Travelling towards the end the coil drives it to
+      SensorFault : Bool;  // Both end sensors on: a sensor is stuck or misplaced
+      TimeWork : Time;     // Last travel time Rest -> Work
+      TimeRest : Time;     // Last travel time Work -> Rest
+   END_VAR
+
+   VAR
+      TravelTimer : TON_TIME;
+      LastCoil : Bool;
+   END_VAR
+
+   VAR_TEMP
+      AtTarget : Bool;
+   END_VAR
+
+
+BEGIN
+// The coil drives the cylinder to Work. With the coil off the spring drives it
+// back to Rest position.
+
+#Coil := #CmdWork AND #PermWork;
+
+// Position
+#AtWork := #SensWork AND NOT #SensRest;
+#AtRest := #SensRest AND NOT #SensWork;
+#SensorFault := #SensWork AND #SensRest;
+
+#AtTarget := (#Coil AND #AtWork) OR (NOT #Coil AND #AtRest);
+
+IF #Coil XOR #LastCoil THEN
+    #Moving := NOT #AtTarget;
+END_IF;
+
+#TravelTimer(IN := #Moving AND NOT (#Coil XOR #LastCoil),
+             PT := T#1H);
+
+IF #Moving AND #AtTarget THEN
+    #Moving := FALSE;
+    IF #Coil THEN
+        #TimeWork := #TravelTimer.ET;
+    ELSE
+        #TimeRest := #TravelTimer.ET;
+    END_IF;
+END_IF;
+
+#LastCoil := #Coil;
+END_FUNCTION_BLOCK

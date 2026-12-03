@@ -1,0 +1,45 @@
+FUNCTION_BLOCK "VacuumGripper"
+TITLE = Vacuum gripper with a vacuum-on and a vacuum-off coil and a vacuum switch
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR_INPUT
+      CmdGrip : Bool;      // 1 = vacuum on
+      CmdRelease : Bool;   // 1 = vacuum off (release the part)
+      SensVacuum : Bool;   // Vacuum switch: 1 = vacuum reached
+      FilterTime : Time := T#50MS;  // The switch must hold its state this long to change Gripped; set on test
+   END_VAR
+
+   VAR_OUTPUT
+      CoilGrip : Bool;     // Vacuum-on coil
+      CoilRelease : Bool;  // Vacuum-off coil
+      Gripped : Bool;      // Vacuum switch on, filtered: a part is held
+      CmdFault : Bool;     // Grip and Release commanded together: neither coil is switched on
+   END_VAR
+
+   VAR
+      OnFilter : TON_TIME;
+      OffFilter : TON_TIME;
+   END_VAR
+
+
+BEGIN
+// The two coils are never on together. The vacuum switch flickers as the
+// vacuum builds and decays; Gripped changes only once it has held its new
+// state for FilterTime, so a flicker is not taken for a lost part.
+
+#CmdFault := #CmdGrip AND #CmdRelease;
+#CoilGrip := #CmdGrip AND NOT #CmdRelease;
+#CoilRelease := #CmdRelease AND NOT #CmdGrip;
+
+#OnFilter(IN := #SensVacuum,
+          PT := #FilterTime);
+
+#OffFilter(IN := NOT #SensVacuum,
+           PT := #FilterTime);
+
+IF #OnFilter.Q THEN
+    #Gripped := TRUE;
+ELSIF #OffFilter.Q THEN
+    #Gripped := FALSE;
+END_IF;
+END_FUNCTION_BLOCK
